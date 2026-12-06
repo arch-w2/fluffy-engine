@@ -1,0 +1,434 @@
+-- UI basada en la estructura visual del archivo original.
+-- Esta version conserva el estilo y la distribucion, pero sus toggles son
+-- solamente controles visuales: no modifican partidas ni objetos del juego.
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local CoreGui = game:GetService("CoreGui")
+
+local player = Players.LocalPlayer
+local GUI_NAME = "UI_OriginalStyle"
+
+local function getParent()
+    local ok, parent = pcall(function()
+        return gethui and gethui()
+    end)
+    if ok and parent then return parent end
+
+    local okCore, core = pcall(function() return CoreGui end)
+    if okCore and core then
+        local test = Instance.new("Folder")
+        local success = pcall(function() test.Parent = core end)
+        test:Destroy()
+        if success then return core end
+    end
+
+    return player:WaitForChild("PlayerGui")
+end
+
+local parent = getParent()
+local old = parent:FindFirstChild(GUI_NAME)
+if old then old:Destroy() end
+
+local WHITE = Color3.new(1, 1, 1)
+local BLACK = Color3.new(0, 0, 0)
+local C = {
+    title = Color3.fromRGB(228, 230, 238),
+    titleLow = Color3.fromRGB(168, 172, 190),
+    gold = Color3.fromRGB(210, 178, 120),
+    goldLight = Color3.fromRGB(240, 214, 160),
+    soft = Color3.fromRGB(176, 168, 152),
+    btnText = Color3.fromRGB(206, 206, 214),
+    btnBg = Color3.fromRGB(10, 10, 14),
+    btnBgMain = Color3.fromRGB(64, 56, 44),
+    btnLine = Color3.fromRGB(110, 108, 118),
+    green = Color3.fromRGB(62, 212, 142),
+}
+
+local function new(class, props)
+    local obj = Instance.new(class)
+    local p
+    for k, v in pairs(props or {}) do
+        if k == "Parent" then p = v else obj[k] = v end
+    end
+    if p then obj.Parent = p end
+    return obj
+end
+
+local function corner(obj, radius)
+    return new("UICorner", {Parent = obj, CornerRadius = UDim.new(0, radius)})
+end
+
+local function stroke(obj, color, thickness, transparency)
+    return new("UIStroke", {
+        Parent = obj, Color = color, Thickness = thickness or 1,
+        Transparency = transparency or 0,
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+    })
+end
+
+local function gradient(obj, a, b, rotation)
+    return new("UIGradient", {
+        Parent = obj, Color = ColorSequence.new(a, b), Rotation = rotation or 90,
+    })
+end
+
+local function tween(obj, duration, props, style)
+    local info = TweenInfo.new(duration or 0.16, style or Enum.EasingStyle.Quad,
+        Enum.EasingDirection.Out)
+    local t = TweenService:Create(obj, info, props)
+    t:Play()
+    return t
+end
+
+local gui = new("ScreenGui", {
+    Name = GUI_NAME, ResetOnSpawn = false, IgnoreGuiInset = true,
+    DisplayOrder = 999, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+    Parent = parent,
+})
+
+local viewport = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize
+    or Vector2.new(900, 600)
+local W, H = 540, 330
+local base = math.min(1, (viewport.X - 24) / W, (viewport.Y - 24) / H)
+base = math.max(0.55, base)
+
+local root = new("Frame", {
+    Parent = gui, BackgroundTransparency = 1, Active = true,
+    Size = UDim2.fromOffset(W * base, H * base),
+    Position = UDim2.fromOffset(
+        math.floor((viewport.X - W * base) / 2),
+        math.floor((viewport.Y - H * base) / 2)
+    ),
+})
+local window = new("CanvasGroup", {
+    Parent = root, AnchorPoint = Vector2.new(0.5, 0.5),
+    Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(W, H),
+    BackgroundColor3 = BLACK, BorderSizePixel = 0, Active = true,
+})
+corner(window, 8)
+local winStroke = stroke(window, WHITE, 1.2, 0.2)
+gradient(winStroke, C.gold, C.btnLine, 60)
+new("UIScale", {Parent = window, Scale = base})
+
+-- Fondo oscuro con sombreado, manteniendo el aspecto del original.
+new("Frame", {
+    Parent = window, Size = UDim2.fromScale(1, 1),
+    BackgroundColor3 = Color3.fromRGB(12, 12, 16),
+    BackgroundTransparency = 0.08, BorderSizePixel = 0,
+})
+local shade = new("Frame", {
+    Parent = window, Size = UDim2.fromScale(1, 1),
+    BackgroundColor3 = BLACK, BackgroundTransparency = 0.42,
+    BorderSizePixel = 0,
+})
+gradient(shade, Color3.fromRGB(35, 31, 25), BLACK, 90)
+
+local top = new("Frame", {
+    Parent = window, Size = UDim2.new(1, 0, 0, 42),
+    BackgroundTransparency = 1,
+})
+local headLine = new("Frame", {
+    Parent = window, Position = UDim2.fromOffset(0, 42),
+    Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = C.gold,
+    BorderSizePixel = 0,
+})
+gradient(headLine, C.gold, C.btnLine, 0)
+
+local title = new("TextLabel", {
+    Parent = top, Position = UDim2.fromOffset(14, 4),
+    Size = UDim2.fromOffset(330, 32), BackgroundTransparency = 1,
+    Text = "UI", Font = Enum.Font.Garamond, TextSize = 24,
+    TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Left,
+    TextStrokeTransparency = 0.88, TextStrokeColor3 = BLACK,
+})
+gradient(title, C.title, C.titleLow, 90)
+
+local function windowButton(label, x, color)
+    local b = new("TextButton", {
+        Parent = top, AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, x, 0.5, 0), Size = UDim2.fromOffset(28, 28),
+        BackgroundColor3 = C.btnBg, BackgroundTransparency = 0.35,
+        Text = label, TextColor3 = C.soft, Font = Enum.Font.Gotham,
+        TextSize = 17, AutoButtonColor = false, BorderSizePixel = 0,
+    })
+    corner(b, 4)
+    local s = stroke(b, C.btnLine, 1, 0.55)
+    b.MouseEnter:Connect(function()
+        tween(b, 0.12, {BackgroundTransparency = 0.08})
+        tween(s, 0.12, {Color = color, Transparency = 0.15})
+        b.TextColor3 = WHITE
+    end)
+    b.MouseLeave:Connect(function()
+        tween(b, 0.12, {BackgroundTransparency = 0.35})
+        tween(s, 0.12, {Color = C.btnLine, Transparency = 0.55})
+        b.TextColor3 = C.soft
+    end)
+    return b
+end
+
+local minimize = windowButton("−", -44, C.gold)
+local close = windowButton("×", -10, Color3.fromRGB(232, 72, 92))
+
+-- Arrastre con raton y pantalla tactil.
+do
+    local dragging, startInput, startPos
+    top.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            startInput = input.Position
+            startPos = root.Position
+        end
+    end)
+    UIS.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement
+            or input.UserInputType == Enum.UserInputType.Touch) then
+            local delta = input.Position - startInput
+            root.Position = UDim2.new(
+                startPos.X.Scale, startPos.X.Offset + delta.X,
+                startPos.Y.Scale, startPos.Y.Offset + delta.Y
+            )
+        end
+    end)
+    UIS.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+        end
+    end)
+end
+
+local left = new("Frame", {
+    Parent = window, Position = UDim2.fromOffset(10, 52),
+    Size = UDim2.fromOffset(190, 268), BackgroundColor3 = C.btnBg,
+    BackgroundTransparency = 0.32, BorderSizePixel = 0,
+})
+corner(left, 6)
+stroke(left, C.btnLine, 1, 0.65)
+
+local preview = new("Frame", {
+    Parent = left, Position = UDim2.fromOffset(10, 10),
+    Size = UDim2.fromOffset(170, 170), BackgroundColor3 = C.btnBg,
+    BackgroundTransparency = 0.2, BorderSizePixel = 0,
+})
+corner(preview, 6)
+local previewStroke = stroke(preview, WHITE, 1, 0.3)
+gradient(previewStroke, C.gold, C.btnLine, 45)
+local previewImage = new("ImageLabel", {
+    Parent = preview, AnchorPoint = Vector2.new(0.5, 0.5),
+    Position = UDim2.fromScale(0.5, 0.5),
+    Size = UDim2.fromOffset(112, 112),
+    BackgroundTransparency = 1,
+    Image = "rbxassetid://1432073995",
+    ScaleType = Enum.ScaleType.Fit,
+})
+
+local leftTitle = new("TextLabel", {
+    Parent = left, Position = UDim2.fromOffset(10, 188),
+    Size = UDim2.fromOffset(170, 20), BackgroundTransparency = 1,
+    Text = "Panel principal", Font = Enum.Font.GothamBold,
+    TextSize = 13, TextColor3 = C.title, TextXAlignment = Enum.TextXAlignment.Left,
+})
+local statusDot = new("Frame", {
+    Parent = left, Position = UDim2.fromOffset(12, 238),
+    Size = UDim2.fromOffset(6, 6), BackgroundColor3 = C.green,
+    BorderSizePixel = 0,
+})
+corner(statusDot, 3)
+new("TextLabel", {
+    Parent = left, Position = UDim2.fromOffset(24, 231),
+    Size = UDim2.fromOffset(156, 22), BackgroundTransparency = 1,
+    Text = "Interfaz lista", Font = Enum.Font.Gotham,
+    TextSize = 11, TextColor3 = C.soft,
+    TextXAlignment = Enum.TextXAlignment.Left,
+})
+
+local right = new("Frame", {
+    Parent = window, Position = UDim2.fromOffset(210, 52),
+    Size = UDim2.fromOffset(320, 268), BackgroundTransparency = 1,
+})
+
+local tabBar = new("Frame", {
+    Parent = right, Size = UDim2.fromOffset(320, 34),
+    BackgroundColor3 = C.btnBg, BackgroundTransparency = 0.25,
+    BorderSizePixel = 0,
+})
+corner(tabBar, 4)
+stroke(tabBar, C.btnLine, 1, 0.65)
+
+local pages = {}
+local tabButtons = {}
+local activeTab = "Inicio"
+
+local function makeTab(name, x, width)
+    local b = new("TextButton", {
+        Parent = tabBar, Position = UDim2.fromOffset(x, 4),
+        Size = UDim2.fromOffset(width, 26), BackgroundColor3 = C.btnBgMain,
+        BackgroundTransparency = 1, Text = name, TextColor3 = C.soft,
+        Font = Enum.Font.GothamMedium, TextSize = 10,
+        AutoButtonColor = false, BorderSizePixel = 0,
+    })
+    corner(b, 3)
+    local st = stroke(b, C.gold, 1, 1)
+    tabButtons[name] = {button = b, stroke = st}
+    return b
+end
+
+makeTab("Inicio", 4, 72)
+makeTab("Visual", 80, 72)
+makeTab("Jugador", 156, 72)
+makeTab("Configuración", 232, 84)
+
+local content = new("Frame", {
+    Parent = right, Position = UDim2.fromOffset(0, 42),
+    Size = UDim2.fromOffset(320, 226), BackgroundColor3 = C.btnBg,
+    BackgroundTransparency = 0.28, BorderSizePixel = 0,
+})
+corner(content, 6)
+stroke(content, C.btnLine, 1, 0.65)
+
+local function makePage(name)
+    local page = new("ScrollingFrame", {
+        Parent = content, Position = UDim2.fromOffset(8, 8),
+        Size = UDim2.new(1, -16, 1, -16), BackgroundTransparency = 1,
+        BorderSizePixel = 0, ScrollBarThickness = 3,
+        ScrollBarImageColor3 = C.gold, CanvasSize = UDim2.new(),
+        AutomaticCanvasSize = Enum.AutomaticSize.Y,
+        ScrollingDirection = Enum.ScrollingDirection.Y,
+        Visible = false,
+    })
+    new("UIListLayout", {
+        Parent = page, Padding = UDim.new(0, 7),
+        SortOrder = Enum.SortOrder.LayoutOrder,
+    })
+    pages[name] = page
+    return page
+end
+
+local function section(parentPage, text)
+    local label = new("TextLabel", {
+        Parent = parentPage, Size = UDim2.new(1, -4, 0, 22),
+        BackgroundTransparency = 1, Text = text,
+        Font = Enum.Font.GothamBold, TextSize = 12,
+        TextColor3 = C.goldLight, TextXAlignment = Enum.TextXAlignment.Left,
+    })
+    return label
+end
+
+local toggleValues = {}
+local function addToggle(parentPage, labelText, key, defaultValue)
+    local row = new("Frame", {
+        Parent = parentPage, Size = UDim2.new(1, -4, 0, 34),
+        BackgroundColor3 = C.btnBg, BackgroundTransparency = 0.12,
+        BorderSizePixel = 0,
+    })
+    corner(row, 4)
+    stroke(row, C.btnLine, 1, 0.72)
+    new("TextLabel", {
+        Parent = row, Position = UDim2.fromOffset(10, 0),
+        Size = UDim2.new(1, -62, 1, 0), BackgroundTransparency = 1,
+        Text = labelText, Font = Enum.Font.GothamMedium,
+        TextSize = 11, TextColor3 = C.btnText,
+        TextXAlignment = Enum.TextXAlignment.Left,
+    })
+    local switch = new("TextButton", {
+        Parent = row, AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -9, 0.5, 0), Size = UDim2.fromOffset(34, 19),
+        BackgroundColor3 = C.btnLine, Text = "",
+        AutoButtonColor = false, BorderSizePixel = 0,
+    })
+    corner(switch, 10)
+    local knob = new("Frame", {
+        Parent = switch, Position = UDim2.fromOffset(2, 2),
+        Size = UDim2.fromOffset(15, 15),
+        BackgroundColor3 = WHITE, BorderSizePixel = 0,
+    })
+    corner(knob, 8)
+
+    local value = defaultValue == true
+    toggleValues[key] = value
+    local function paint()
+        tween(switch, 0.13, {
+            BackgroundColor3 = value and C.gold or C.btnLine
+        })
+        tween(knob, 0.13, {
+            Position = value and UDim2.fromOffset(17, 2) or UDim2.fromOffset(2, 2)
+        })
+    end
+    paint()
+    switch.Activated:Connect(function()
+        value = not value
+        toggleValues[key] = value
+        paint()
+    end)
+end
+
+local home = makePage("Inicio")
+section(home, "Panel principal")
+addToggle(home, "Notificaciones visuales", "notifications", false)
+addToggle(home, "Animaciones de interfaz", "animations", true)
+addToggle(home, "Mostrar estado", "status", true)
+
+local visual = makePage("Visual")
+section(visual, "Preferencias visuales")
+addToggle(visual, "Efectos de interfaz", "uiEffects", true)
+addToggle(visual, "Resaltar elementos seleccionados", "highlight", true)
+addToggle(visual, "Vista compacta", "compact", false)
+
+local playerPage = makePage("Jugador")
+section(playerPage, "Opciones de panel")
+addToggle(playerPage, "Mostrar tarjeta de perfil", "profileCard", true)
+addToggle(playerPage, "Mostrar indicadores", "indicators", true)
+
+local settings = makePage("Configuración")
+section(settings, "Configuración")
+addToggle(settings, "Recordar pestaña", "rememberTab", false)
+addToggle(settings, "Reducir transparencias", "lessTransparency", false)
+
+local function setTab(name)
+    activeTab = name
+    for tabName, item in pairs(tabButtons) do
+        local selected = tabName == name
+        item.button.TextColor3 = selected and C.title or C.soft
+        item.button.BackgroundTransparency = selected and 0.25 or 1
+        tween(item.stroke, 0.14, {Transparency = selected and 0.35 or 1})
+    end
+    for pageName, page in pairs(pages) do
+        page.Visible = pageName == name
+    end
+    leftTitle.Text = name
+end
+
+for name, item in pairs(tabButtons) do
+    item.button.Activated:Connect(function()
+        setTab(name)
+    end)
+end
+
+minimize.Activated:Connect(function()
+    root.Visible = false
+    local reopen = gui:FindFirstChild("UI_Reopen")
+    if not reopen then
+        reopen = new("TextButton", {
+            Parent = gui, Name = "UI_Reopen",
+            Position = UDim2.fromOffset(16, 150), Size = UDim2.fromOffset(46, 46),
+            BackgroundColor3 = C.btnBg, Text = "UI",
+            TextColor3 = C.goldLight, Font = Enum.Font.Garamond,
+            TextSize = 18, AutoButtonColor = false, BorderSizePixel = 0,
+        })
+        corner(reopen, 6)
+        local st = stroke(reopen, C.gold, 1, 0.25)
+        reopen.Activated:Connect(function()
+            root.Visible = true
+            reopen:Destroy()
+        end)
+    end
+end)
+
+close.Activated:Connect(function()
+    gui:Destroy()
+end)
+
+setTab("Inicio")
